@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gym Calendar</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      overflow-x: hidden;
+      height: 100%;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(160deg, #f8fafc 0%, #f1f5f9 40%, #e8f0f8 100%);
+      min-height: 100vh;
+      height: 100vh;
+      color: #334155;
+      padding: 1rem 1.25rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.5rem 1.25rem;
+      text-align: center;
+      min-width: 120px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .stat-card.streak {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #16a34a;
+    }
+
+    .stat-value.blue { color: #2563eb; }
+    .stat-value.purple { color: #7c3aed; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-shrink: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.25rem;
+      flex: 1;
+    }
+
+    .month-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .nav-btn {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-btn:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.25rem;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    .legend-dot.done { background: #86efac; }
+    .legend-dot.empty { background: #fca5a5; }
+    .legend-dot.sunday { background: #a5b4fc; }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: auto repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      padding: 0.2rem 0;
+    }
+
+    .day-cell {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid transparent;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    @media (hover: hover) {
+      .day-cell:hover:not(.other-month):not(.sunday) {
+        transform: scale(1.04);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+      }
+    }
+
+    .day-cell:active:not(.other-month):not(.sunday) {
+      transform: scale(0.97);
+    }
+
+    .day-cell.done {
+      background: linear-gradient(145deg, #dcfce7, #bbf7d0);
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .day-cell.empty {
+      background: linear-gradient(145deg, #fee2e2, #fecaca);
+      color: #991b1b;
+      border-color: #fca5a5;
+    }
+
+    .day-cell.sunday {
+      background: linear-gradient(145deg, #e0e7ff, #c7d2fe);
+      color: #4338ca;
+      border-color: #a5b4fc;
+      cursor: default;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .day-cell.sunday .rest-emoji {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .day-cell.sunday .rest-label {
+      font-size: 0.55rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .day-cell.other-month {
+      background: #f1f5f9;
+      color: #cbd5e1;
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    .day-cell.today {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+
+    .day-number {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 600px) {
+      html, body {
+        height: auto;
+        overflow-x: hidden;
+      }
+
+      body {
+        padding: 1rem 0.5rem;
+        overflow-y: auto;
+        display: block;
+      }
+
+      .container { display: block; }
+
+      .toolbar { display: block; }
+
+      .calendar-header {
+        margin-bottom: 0.75rem;
+      }
+
+      .legend {
+        justify-content: center;
+        margin-bottom: 0.75rem;
+      }
+
+      .month-title {
+        font-size: 0.95rem;
+        text-align: center;
+        flex: 1;
+      }
+
+      .nav-btn {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .stat-card {
+        min-width: 0;
+        padding: 0.65rem 0.35rem;
+      }
+
+      .stat-label { font-size: 0.58rem; }
+      .stat-value { font-size: 1.25rem; }
+
+      .calendar-grid {
+        flex: none;
+        grid-template-rows: none;
+        gap: 4px;
+        margin-bottom: 1rem;
+      }
+
+      .weekday {
+        font-size: 0.58rem;
+        padding: 0.2rem 0;
+      }
+
+      .day-cell {
+        aspect-ratio: 1;
+        height: auto;
+        border-width: 1px;
+        border-radius: 6px;
+      }
+
+      .day-number { font-size: 0.75rem; }
+
+      .day-cell.sunday .rest-emoji { font-size: 0.85rem; }
+      .day-cell.sunday .rest-label { font-size: 0.45rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gym Calendar</h1>
+
+    <div class="stats-bar">
+      <div class="stat-card streak">
+        <div class="stat-label">Max Streak</div>
+        <div class="stat-value" id="maxStreak">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Current Streak</div>
+        <div class="stat-value blue" id="currentStreak">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Gym Days</div>
+        <div class="stat-value purple" id="totalGym">0</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="calendar-header">
+        <button class="nav-btn" id="prevMonth" aria-label="Previous month">&#8249;</button>
+        <span class="month-title" id="monthTitle"></span>
+        <button class="nav-btn" id="nextMonth" aria-label="Next month">&#8250;</button>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot done"></span> Gym</span>
+        <span class="legend-item"><span class="legend-dot sunday"></span> 😴 Rest</span>
+        <span class="legend-item"><span class="legend-dot empty"></span> Missed</span>
+      </div>
+    </div>
+
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gymCalendarData";
+
+    let gymData = loadData();
+    purgeSundayWorkouts();
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+
+    const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+    const WEEKDAYS_FULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONTHS = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    function dateKey(year, month, day) {
+      const m = String(month + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      return `${year}-${m}-${d}`;
+    }
+
+    function isSunday(year, month, day) {
+      return new Date(year, month, day).getDay() === 0;
+    }
+
+    function isSundayKey(key) {
+      return new Date(key + "T12:00:00").getDay() === 0;
+    }
+
+    function purgeSundayWorkouts() {
+      let changed = false;
+      for (const key of Object.keys(gymData.workouts)) {
+        if (isSundayKey(key)) {
+          delete gymData.workouts[key];
+          changed = true;
+        }
+      }
+      if (changed) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gymData, null, 2));
+      }
+    }
+
+    function isStreakContinuous(prevKey, currKey) {
+      const cursor = new Date(prevKey + "T12:00:00");
+      cursor.setDate(cursor.getDate() + 1);
+      const end = new Date(currKey + "T12:00:00");
+
+      while (cursor < end) {
+        if (cursor.getDay() !== 0) {
+          return false;
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      return true;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.workouts === "object") {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to load data:", e);
+      }
+      return { workouts: {} };
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(gymData, null, 2));
+      updateStats();
+    }
+
+    function isGymDay(key) {
+      return Boolean(gymData.workouts[key]);
+    }
+
+    function toggleDay(key) {
+      if (isSundayKey(key)) return;
+
+      if (isGymDay(key)) {
+        delete gymData.workouts[key];
+      } else {
+        gymData.workouts[key] = true;
+      }
+      saveData();
+    }
+
+    function getAllSortedKeys() {
+      return Object.keys(gymData.workouts)
+        .filter((key) => !isSundayKey(key))
+        .sort();
+    }
+
+    function calculateMaxStreak() {
+      const keys = getAllSortedKeys();
+      if (keys.length === 0) return 0;
+
+      let maxStreak = 1;
+      let current = 1;
+
+      for (let i = 1; i < keys.length; i++) {
+        if (isStreakContinuous(keys[i - 1], keys[i])) {
+          current++;
+          maxStreak = Math.max(maxStreak, current);
+        } else {
+          current = 1;
+        }
+      }
+
+      return maxStreak;
+    }
+
+    function calculateCurrentStreak() {
+      if (getAllSortedKeys().length === 0) return 0;
+
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+      let streak = 0;
+      let checkDate = new Date(today);
+
+      if (!isGymDay(todayKey) && !isSunday(today.getFullYear(), today.getMonth(), today.getDate())) {
+        checkDate.setDate(checkDate.getDate() - 1);
+      }
+
+      while (true) {
+        const y = checkDate.getFullYear();
+        const m = checkDate.getMonth();
+        const d = checkDate.getDate();
+
+        if (isSunday(y, m, d)) {
+          checkDate.setDate(checkDate.getDate() - 1);
+          continue;
+        }
+
+        const key = dateKey(y, m, d);
+        if (isGymDay(key)) {
+          streak++;
+          checkDate.setDate(checkDate.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+
+      return streak;
+    }
+
+    function updateStats() {
+      document.getElementById("maxStreak").textContent = calculateMaxStreak();
+      document.getElementById("currentStreak").textContent = calculateCurrentStreak();
+      document.getElementById("totalGym").textContent = getAllSortedKeys().length;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("calendarGrid");
+      document.getElementById("monthTitle").textContent =
+        `${MONTHS[currentMonth]} ${currentYear}`;
+
+      grid.innerHTML = "";
+
+      const weekdayLabels = window.innerWidth <= 600 ? WEEKDAYS : WEEKDAYS_FULL;
+      weekdayLabels.forEach((day) => {
+        const el = document.createElement("div");
+        el.className = "weekday";
+        el.textContent = day;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(currentYear, currentMonth, 1);
+      const lastDay = new Date(currentYear, currentMonth + 1, 0);
+      const startPadding = firstDay.getDay();
+      const daysInMonth = lastDay.getDate();
+
+      const today = new Date();
+      const isCurrentMonth =
+        today.getFullYear() === currentYear && today.getMonth() === currentMonth;
+
+      for (let i = 0; i < startPadding; i++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell other-month";
+        grid.appendChild(cell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = dateKey(currentYear, currentMonth, day);
+        const sunday = isSunday(currentYear, currentMonth, day);
+        const gym = isGymDay(key);
+
+        const cell = document.createElement("div");
+        cell.className = `day-cell ${sunday ? "sunday" : gym ? "done" : "empty"}`;
+        if (isCurrentMonth && day === today.getDate()) {
+          cell.classList.add("today");
+        }
+
+        if (sunday) {
+          const emoji = document.createElement("div");
+          emoji.className = "rest-emoji";
+          emoji.textContent = "😴";
+          const label = document.createElement("div");
+          label.className = "rest-label";
+          label.textContent = "Rest";
+          cell.appendChild(emoji);
+          cell.appendChild(label);
+        } else {
+          const num = document.createElement("div");
+          num.className = "day-number";
+          num.textContent = day;
+          cell.appendChild(num);
+
+          cell.addEventListener("click", () => {
+            toggleDay(key);
+            renderCalendar();
+          });
+        }
+
+        grid.appendChild(cell);
+      }
+
+      const totalCells = startPadding + daysInMonth;
+      const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for (let i = 0; i < remaining; i++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell other-month";
+        grid.appendChild(cell);
+      }
+    }
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window._gymResizeTimer);
+      window._gymResizeTimer = setTimeout(renderCalendar, 150);
+    });
+
+    renderCalendar();
+    updateStats();
+  </script>
+</body>
+</html>

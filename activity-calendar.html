@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business Calendar</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      overflow-x: hidden;
+      height: 100%;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(160deg, #f8fafc 0%, #f1f5f9 40%, #e8f0f8 100%);
+      min-height: 100vh;
+      height: 100vh;
+      color: #334155;
+      padding: 1rem 1.25rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.5rem 1.25rem;
+      text-align: center;
+      min-width: 120px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .stat-card.streak {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #16a34a;
+    }
+
+    .stat-value.blue {
+      color: #2563eb;
+    }
+
+    .stat-value.purple {
+      color: #7c3aed;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.25rem;
+    }
+
+    .month-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .nav-btn {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-btn:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.25rem;
+      justify-content: center;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    .legend-dot.done {
+      background: #86efac;
+    }
+
+    .legend-dot.empty {
+      background: #fca5a5;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-shrink: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: auto repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0;
+    }
+
+    .day-cell {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      border-radius: 8px;
+      padding: 0.35rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 2px solid transparent;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
+
+    @media (hover: hover) {
+      .day-cell:hover:not(.other-month) {
+        transform: scale(1.03);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    .day-cell.done {
+      background: linear-gradient(145deg, #dcfce7, #bbf7d0);
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .day-cell.empty {
+      background: linear-gradient(145deg, #fee2e2, #fecaca);
+      color: #991b1b;
+      border-color: #fca5a5;
+    }
+
+    .day-cell.other-month {
+      background: #f1f5f9;
+      color: #cbd5e1;
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    .day-cell.today {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+
+    .day-number {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.15rem;
+      flex-shrink: 0;
+    }
+
+    .day-preview {
+      font-size: 0.62rem;
+      line-height: 1.25;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      opacity: 0.9;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .day-cell.empty .day-preview {
+      opacity: 0.6;
+      font-style: italic;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.15);
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: #1e293b;
+    }
+
+    .modal textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 0.75rem;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+      margin-bottom: 1rem;
+    }
+
+    .modal textarea:focus {
+      outline: none;
+      border-color: #86efac;
+      background: #ffffff;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-save {
+      background: #22c55e;
+      color: #fff;
+    }
+
+    .btn-clear {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+
+    .btn-cancel {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+
+    @media (max-width: 600px) {
+      html, body {
+        height: auto;
+        overflow-x: hidden;
+      }
+
+      body {
+        padding: 1rem 0.5rem;
+        overflow-y: auto;
+        display: block;
+      }
+
+      .container {
+        display: block;
+      }
+
+      .toolbar {
+        display: block;
+      }
+
+      .calendar-header {
+        margin-bottom: 0.75rem;
+      }
+
+      .legend {
+        margin-bottom: 0.75rem;
+      }
+
+      .calendar-grid {
+        flex: none;
+        grid-template-rows: none;
+        aspect-ratio: unset;
+      }
+
+      .day-cell {
+        aspect-ratio: 1;
+        height: auto;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .stat-card {
+        min-width: 0;
+        padding: 0.65rem 0.35rem;
+      }
+
+      .stat-label {
+        font-size: 0.58rem;
+        letter-spacing: 0.03em;
+      }
+
+      .stat-value {
+        font-size: 1.25rem;
+      }
+
+      .calendar-header {
+        margin-bottom: 0.75rem;
+      }
+
+      .month-title {
+        font-size: 0.95rem;
+        text-align: center;
+        flex: 1;
+        padding: 0 0.25rem;
+      }
+
+      .nav-btn {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+      }
+
+      .legend {
+        gap: 1rem;
+        font-size: 0.75rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .calendar-grid {
+        gap: 4px;
+        margin-bottom: 1rem;
+      }
+
+      .weekday {
+        font-size: 0.58rem;
+        letter-spacing: 0;
+        padding: 0.2rem 0;
+      }
+
+      .day-cell {
+        padding: 0.15rem;
+        border-width: 1px;
+        border-radius: 6px;
+      }
+
+      .day-number {
+        font-size: 0.7rem;
+        margin-bottom: 0;
+      }
+
+      .day-preview {
+        display: none;
+      }
+
+      .modal {
+        padding: 1.25rem;
+      }
+
+      .modal-actions {
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        flex: 1 1 calc(50% - 0.375rem);
+        min-width: 0;
+        padding: 0.75rem 0.5rem;
+      }
+
+      .btn-save {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Business Calendar</h1>
+
+    <div class="stats-bar">
+      <div class="stat-card streak">
+        <div class="stat-label">Max Streak</div>
+        <div class="stat-value" id="maxStreak">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Current Streak</div>
+        <div class="stat-value blue" id="currentStreak">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Days Logged</div>
+        <div class="stat-value purple" id="totalLogged">0</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="calendar-header">
+        <button class="nav-btn" id="prevMonth" aria-label="Previous month">&#8249;</button>
+        <span class="month-title" id="monthTitle"></span>
+        <button class="nav-btn" id="nextMonth" aria-label="Next month">&#8250;</button>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot done"></span> Logged</span>
+        <span class="legend-item"><span class="legend-dot empty"></span> Not logged</span>
+      </div>
+    </div>
+
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2 id="modalTitle">Edit entry</h2>
+      <textarea id="entryText" placeholder="What did you do today?"></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-clear" id="clearBtn">Clear</button>
+        <button class="btn btn-cancel" id="cancelBtn">Cancel</button>
+        <button class="btn btn-save" id="saveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "activityCalendarData";
+
+    let calendarData = loadData();
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+    let selectedDateKey = null;
+
+    const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+    const WEEKDAYS_FULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONTHS = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    function dateKey(year, month, day) {
+      const m = String(month + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      return `${year}-${m}-${d}`;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.entries === "object") {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to load data:", e);
+      }
+      return { entries: {} };
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(calendarData, null, 2));
+      updateStats();
+    }
+
+    function getEntry(key) {
+      return calendarData.entries[key] || "";
+    }
+
+    function setEntry(key, text) {
+      const trimmed = text.trim();
+      if (trimmed) {
+        calendarData.entries[key] = trimmed;
+      } else {
+        delete calendarData.entries[key];
+      }
+      saveData();
+    }
+
+    function hasEntry(key) {
+      return Boolean(getEntry(key).trim());
+    }
+
+    function getAllSortedKeys() {
+      return Object.keys(calendarData.entries).sort();
+    }
+
+    function calculateMaxStreak() {
+      const keys = getAllSortedKeys();
+      if (keys.length === 0) return 0;
+
+      let maxStreak = 1;
+      let current = 1;
+
+      for (let i = 1; i < keys.length; i++) {
+        const prev = new Date(keys[i - 1] + "T12:00:00");
+        const curr = new Date(keys[i] + "T12:00:00");
+        const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+
+        if (diffDays === 1) {
+          current++;
+          maxStreak = Math.max(maxStreak, current);
+        } else if (diffDays > 1) {
+          current = 1;
+        }
+      }
+
+      return maxStreak;
+    }
+
+    function calculateCurrentStreak() {
+      const keys = getAllSortedKeys();
+      if (keys.length === 0) return 0;
+
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+      let streak = 0;
+      let checkDate = new Date(today);
+
+      if (!hasEntry(todayKey)) {
+        checkDate.setDate(checkDate.getDate() - 1);
+      }
+
+      while (true) {
+        const key = dateKey(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+        if (hasEntry(key)) {
+          streak++;
+          checkDate.setDate(checkDate.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+
+      return streak;
+    }
+
+    function updateStats() {
+      document.getElementById("maxStreak").textContent = calculateMaxStreak();
+      document.getElementById("currentStreak").textContent = calculateCurrentStreak();
+      document.getElementById("totalLogged").textContent = getAllSortedKeys().length;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById("calendarGrid");
+      document.getElementById("monthTitle").textContent =
+        `${MONTHS[currentMonth]} ${currentYear}`;
+
+      grid.innerHTML = "";
+
+      const weekdayLabels = window.innerWidth <= 600 ? WEEKDAYS : WEEKDAYS_FULL;
+      weekdayLabels.forEach((day) => {
+        const el = document.createElement("div");
+        el.className = "weekday";
+        el.textContent = day;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(currentYear, currentMonth, 1);
+      const lastDay = new Date(currentYear, currentMonth + 1, 0);
+      const startPadding = firstDay.getDay();
+      const daysInMonth = lastDay.getDate();
+
+      const today = new Date();
+      const isCurrentMonth =
+        today.getFullYear() === currentYear && today.getMonth() === currentMonth;
+
+      for (let i = 0; i < startPadding; i++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell other-month";
+        grid.appendChild(cell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = dateKey(currentYear, currentMonth, day);
+        const entry = getEntry(key);
+        const logged = hasEntry(key);
+
+        const cell = document.createElement("div");
+        cell.className = `day-cell ${logged ? "done" : "empty"}`;
+        if (isCurrentMonth && day === today.getDate()) {
+          cell.classList.add("today");
+        }
+
+        const num = document.createElement("div");
+        num.className = "day-number";
+        num.textContent = day;
+
+        const preview = document.createElement("div");
+        preview.className = "day-preview";
+        preview.textContent = logged ? entry : "No entry";
+
+        cell.appendChild(num);
+        cell.appendChild(preview);
+
+        cell.addEventListener("click", () => openModal(key, day));
+
+        grid.appendChild(cell);
+      }
+
+      const totalCells = startPadding + daysInMonth;
+      const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+      for (let i = 0; i < remaining; i++) {
+        const cell = document.createElement("div");
+        cell.className = "day-cell other-month";
+        grid.appendChild(cell);
+      }
+    }
+
+    function openModal(key, day) {
+      selectedDateKey = key;
+      const [y, m, d] = key.split("-");
+      document.getElementById("modalTitle").textContent =
+        `${MONTHS[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+      document.getElementById("entryText").value = getEntry(key);
+      document.getElementById("modal").classList.add("open");
+      document.getElementById("entryText").focus();
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("open");
+      selectedDateKey = null;
+    }
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      if (selectedDateKey) {
+        setEntry(selectedDateKey, document.getElementById("entryText").value);
+        renderCalendar();
+        closeModal();
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (selectedDateKey) {
+        setEntry(selectedDateKey, "");
+        renderCalendar();
+        closeModal();
+      }
+    });
+
+    document.getElementById("cancelBtn").addEventListener("click", closeModal);
+
+    document.getElementById("modal").addEventListener("click", (e) => {
+      if (e.target.id === "modal") closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window._calendarResizeTimer);
+      window._calendarResizeTimer = setTimeout(renderCalendar, 150);
+    });
+
+    renderCalendar();
+    updateStats();
+  </script>
+</body>
+</html>
